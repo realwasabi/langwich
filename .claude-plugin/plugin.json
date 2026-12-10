@@ -1,0 +1,34 @@
+{
+  "name": "langwich",
+  "version": "0.1.0",
+  "description": "Language practice while you work: now and then Claude writes a short reply in a language you are learning. /langwich en shows the English, /langwich explain explains it, and neither enters the conversation.",
+  "author": {
+    "name": "realwasabi"
+  },
+  "license": "MIT",
+  "keywords": ["language-learning", "practice", "mod"],
+  "userConfig": {
+    "languages": {
+      "type": "string",
+      "multiple": true,
+      "title": "Languages",
+      "description": "The languages you are learning, one per entry, for example Spanish. Each switched reply uses one of them, chosen at random.",
+      "required": true
+    },
+    "frequency": {
+      "type": "number",
+      "title": "Frequency",
+      "description": "The share of your prompts that ask for a reply in another language, from 0 (never) to 1 (every prompt).",
+      "default": 0.2,
+      "min": 0,
+      "max": 1
+    },
+    "wordLimit": {
+      "type": "number",
+      "title": "Word limit",
+      "description": "Only a reply of at most this many words is written in another language. A longer reply stays in English.",
+      "default": 60,
+      "min": 1
+    }
+  }
+}
