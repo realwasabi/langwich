@@ -12,7 +12,7 @@
       "type": "string",
       "multiple": true,
       "title": "Languages",
-      "description": "The languages you are learning, one per entry, for example Spanish. Each switched reply uses one of them, chosen at random.",
+      "description": "The languages you are learning, for example Spanish, French. Separate them with commas, or with spaces when no name has a space in it. Each switched reply uses one of them, chosen at random.",
       "required": true
     },
     "frequency": {

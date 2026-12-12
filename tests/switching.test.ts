@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import {
   ENGLISH_REPLY, FRENCH_REPLY, GERMAN_REPLY, SPANISH_REPLY,
-  engineBeneath, START, turnEnd, typed,
+  command, engineBeneath, START, turnEnd, typed,
 } from './session'
 
 const ANSWER = { isAnswered: true, text: '', usage: {} }
@@ -83,13 +83,29 @@ test('a one-word reply in the language ends the request', HALF, async ($, on) =>
   expect(recorded.contexts[1]).toBeUndefined()
 })
 
-test('the end of a turn that was already running when the prompt was typed is ignored', HALF, async ($, on) => {
+test('an English end to a turn that was already running when the prompt was typed leaves the request pending', HALF, async ($, on) => {
+  const recorded = engineBeneath(on, ANSWER)
+  await $.session.start(START)
+  await recorded.hitAtSecond(10); await $.prompt.submit(typed('typed while working', 'running'))
+  await $.turn.complete(turnEnd('running', ENGLISH_REPLY))
+  await $.turn.complete(turnEnd('own turn', SPANISH_REPLY))
+  await recorded.missAtSecond(20); await $.prompt.submit(typed('two'))
+  expect(recorded.contexts[1]).toBeUndefined()
+})
+
+test('a prompt typed while a turn is running can be answered in that turn', HALF, async ($, on) => {
   const recorded = engineBeneath(on, ANSWER)
   await $.session.start(START)
   await recorded.hitAtSecond(10); await $.prompt.submit(typed('typed while working', 'running'))
   await $.turn.complete(turnEnd('running', SPANISH_REPLY))
+
+  await $.command.run(command('en'))
+  expect(recorded.modelPrompts[0]).toContain('Las pruebas pasan ahora')
+  await $.turn.complete(turnEnd('a later turn', 'Hecho.'))
+  await $.command.run(command('en'))
+  expect(recorded.modelPrompts[1]).toContain('Las pruebas pasan ahora')
   await recorded.missAtSecond(20); await $.prompt.submit(typed('two'))
-  expect(recorded.contexts[1]?.[0]).toContain('Spanish')
+  expect(recorded.contexts[1]).toBeUndefined()
 })
 
 test('code blocks do not count as prose', HALF, async ($, on) => {
@@ -128,5 +144,15 @@ test('a subagent that finishes during a switched turn does not end the request',
   await $.turn.complete(turnEnd('agent-turn', SPANISH_REPLY, { agentId: 'agent-1' }))
   await $.turn.complete(turnEnd('t1', ENGLISH_REPLY))
   await recorded.missAtSecond(2); await $.prompt.submit(typed('two'))
+  expect(recorded.contexts[1]?.[0]).toContain('Spanish')
+})
+
+test('a reply that asks for a decision stays in English and the switch waits for the next reply', HALF, async ($, on) => {
+  const recorded = engineBeneath(on, ANSWER)
+  await $.session.start(START)
+  await recorded.hitAtSecond(10); await $.prompt.submit(typed('clean up the old exports'))
+  expect(recorded.contexts[0]?.[0]).toContain('asks the user to decide or approve something, reports a failure or an error, or warns about a risk')
+  await $.turn.complete(turnEnd('t1', 'This would delete the three export folders and they are not in the trash. Should I go ahead and delete them?'))
+  await recorded.missAtSecond(20); await $.prompt.submit(typed('yes'))
   expect(recorded.contexts[1]?.[0]).toContain('Spanish')
 })

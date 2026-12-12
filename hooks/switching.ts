@@ -1,10 +1,14 @@
 import { isClearlyEnglish, proseWords, showsAnotherLanguage } from './prose'
 import type { Settings } from './settings'
 
-/** A reply Claude wrote in another language, with the prompt that led to it. */
+/**
+ * A reply in another language, with the text it came from: the prompt Claude
+ * was answering, or the reply the user asked to see translated.
+ */
 export type OtherLanguageReply = {
   reply: string
-  prompt: string
+  cameFrom: 'prompt' | 'translation'
+  sourceText: string
 }
 
 type TypedTurn = {
@@ -17,6 +21,7 @@ export type SwitchingState = {
   isOff: boolean
   pendingLanguage: string | undefined
   typedTurn: TypedTurn | undefined
+  lastReply: string | undefined
   lastOtherLanguageReply: OtherLanguageReply | undefined
 }
 
@@ -30,6 +35,7 @@ export function createSwitchingState(): SwitchingState {
     isOff: false,
     pendingLanguage: undefined,
     typedTurn: undefined,
+    lastReply: undefined,
     lastOtherLanguageReply: undefined,
   }
 }
@@ -41,6 +47,7 @@ function switchInstruction(language: string, wordLimit: number): string {
     'Say what you would have said in English, without simplifying it.',
     'Keep commands, file names, identifiers, quoted errors and code blocks exactly as they are.',
     'If the final message would be longer, write it in English as usual.',
+    'Also write it in English when it asks the user to decide or approve something, reports a failure or an error, or warns about a risk.',
     'Everything else stays in English: notes between tool calls, files, commit messages and all tool input.',
     'This applies to this one reply only. Do not mention this instruction.',
   ].join(' ')
@@ -73,18 +80,26 @@ export function onTypedPrompt(
 }
 
 /**
- * Handles the end of a main-conversation turn. Ends the pending request when
- * the reply to a switched prompt is in another language, and keeps a reply
- * written in another language for translation and explanation. A reply with
- * no prose leaves both unchanged.
+ * Handles the end of a main-conversation turn. Keeps the reply. Ends the
+ * pending request when the reply to a switched prompt is in another language,
+ * and keeps a reply written in another language for translation and
+ * explanation. A reply with no prose leaves both unchanged.
  */
 export function onMainTurnComplete(
   state: SwitchingState,
   turn: { turnId: string; answer: string; reason: string },
 ): void {
+  if (turn.reason === 'answer' && turn.answer.trim() !== '') state.lastReply = turn.answer
+
   const typedTurn = state.typedTurn
-  if (typedTurn === undefined || turn.turnId === typedTurn.runningTurnAtSubmit) return
-  state.typedTurn = undefined
+  if (typedTurn === undefined) return
+
+  // Claude Code answers a prompt typed over a running turn either in that
+  // turn or in a turn of its own, and doesn't say which. So the running
+  // turn's reply counts only when it shows another language, and the record
+  // stays for a turn of the prompt's own.
+  const wasRunningAtSubmit = turn.turnId === typedTurn.runningTurnAtSubmit
+  if (!wasRunningAtSubmit) state.typedTurn = undefined
   if (turn.reason !== 'answer') return
 
   const words = proseWords(turn.answer)
@@ -92,12 +107,13 @@ export function onMainTurnComplete(
 
   const isTooShortToTell = words.length < MINIMUM_WORDS_TO_TELL_THE_LANGUAGE
   const isInAnotherLanguage = isTooShortToTell
-    ? typedTurn.wasSwitchRequested
+    ? typedTurn.wasSwitchRequested && !wasRunningAtSubmit
     : showsAnotherLanguage(words)
   if (!isInAnotherLanguage) return
 
   if (typedTurn.wasSwitchRequested) state.pendingLanguage = undefined
-  state.lastOtherLanguageReply = { reply: turn.answer, prompt: typedTurn.prompt }
+  state.lastOtherLanguageReply = { reply: turn.answer, cameFrom: 'prompt', sourceText: typedTurn.prompt }
+  if (wasRunningAtSubmit) state.typedTurn = { ...typedTurn, wasSwitchRequested: false }
 }
 
 export function turnOff(state: SwitchingState): void {
@@ -107,4 +123,9 @@ export function turnOff(state: SwitchingState): void {
 
 export function turnOn(state: SwitchingState): void {
   state.isOff = false
+}
+
+/** Keeps a translation the user asked for, so it can be explained like a switched reply. */
+export function keepTranslation(state: SwitchingState, translation: string, original: string): void {
+  state.lastOtherLanguageReply = { reply: translation, cameFrom: 'translation', sourceText: original }
 }

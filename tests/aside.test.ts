@@ -13,7 +13,9 @@ test('en translates the last switched reply and shows it to the user only', ALWA
   await $.turn.complete(turnEnd('t1', SPANISH_REPLY))
 
   const result = await $.command.run(command('en'))
-  expect(result).toEqual({ text: 'The tests pass now.', isTextDisplayOnly: true })
+  expect(result.text).toBe('The tests pass now.')
+  expect(result.isTextDisplayOnly).toBe(true)
+  expect(result.context?.[0]).toContain('Nothing was asked of you')
   expect(recorded.modelPrompts.length).toBe(1)
   expect(recorded.modelPrompts[0]).toContain('Las pruebas pasan ahora')
   expect(recorded.modelPrompts[0]).toContain('do the tests pass?')
@@ -28,6 +30,7 @@ test('explain asks about the whole reply, or about the phrase given', ALWAYS, as
   expect((await $.command.run(command('explain'))).isTextDisplayOnly).toBe(true)
   expect(recorded.modelPrompts[0]).toContain('Las pruebas pasan ahora')
   expect(recorded.modelPrompts[0]).toContain('Explain the reply')
+  expect(recorded.modelPrompts[0]).toContain('says which language the reply is in')
 
   await $.command.run(command('explain why lea and not lee?'))
   expect(recorded.modelPrompts[1]).toContain('why lea and not lee?')
@@ -130,4 +133,23 @@ test('the switch instruction is added after context that is already on the promp
   await $.prompt.submit({ ...typed('hello'), context: ['from another plugin'] })
   expect(recorded.contexts[0]?.[0]).toBe('from another plugin')
   expect(recorded.contexts[0]?.[1]).toContain('Spanish')
+})
+
+test('in shows the last reply in the language named, to the user only, and explain then works on it', NEVER, async ($, on) => {
+  const recorded = engineBeneath(on, { isAnswered: true, text: 'Les tests passent maintenant.', usage: {} })
+  await $.session.start(START)
+  expect((await $.command.run(command('in French'))).text).toContain('No reply in this session yet')
+  await $.prompt.submit(typed('do the tests pass?'))
+  await $.turn.complete(turnEnd('t1', ENGLISH_REPLY))
+
+  const shown = await $.command.run(command('in French'))
+  expect(shown.text).toBe('Les tests passent maintenant.')
+  expect(shown.isTextDisplayOnly).toBe(true)
+  expect(recorded.modelPrompts[0]).toContain('The tests pass now.')
+  expect(recorded.modelPrompts[0]).toContain('into French')
+
+  await $.command.run(command('explain'))
+  expect(recorded.modelPrompts[1]).toContain('Les tests passent maintenant.')
+  expect(recorded.modelPrompts[1]).toContain('An assistant wrote this to the user')
+  expect((await $.command.run(command('in'))).text).toContain('/langwich in <language>')
 })

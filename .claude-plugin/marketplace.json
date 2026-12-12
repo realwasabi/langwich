@@ -1,0 +1,8 @@
+{
+  "name": "langwich",
+  "owner": { "name": "realwasabi" },
+  "metadata": {
+    "description": "Language practice while you work in Claude Code."
+  },
+  "plugins": [{ "name": "langwich", "source": "./" }]
+}

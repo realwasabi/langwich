@@ -1,9 +1,10 @@
 import type { CommandRunResult, ModelCompleteRequest, Register } from 'claude-code'
 
-import { explanationRequest, translationRequest } from './aside'
+import { explanationRequest, translationIntoRequest, translationRequest } from './aside'
 import { readSettings } from './settings'
 import {
   createSwitchingState,
+  keepTranslation,
   onMainTurnComplete,
   onTypedPrompt,
   turnOff,
@@ -11,11 +12,21 @@ import {
 } from './switching'
 
 const COMMAND = 'langwich'
-const USAGE = 'Usage: /langwich en | /langwich explain [phrase or question] | /langwich off | /langwich on'
+const USAGE = 'Usage: /langwich in <language> | /langwich en | /langwich explain [phrase or question] | /langwich off | /langwich on'
 const NOTHING_YET = 'No reply in another language in this session yet.'
+const NO_REPLY_YET = 'No reply in this session yet.'
+
+// The model still sees that the command was typed, without its output. Left
+// alone, it takes that for a request that failed and answers it.
+const NOTE_FOR_THE_MODEL =
+  'The user ran /langwich, a language practice command. The plugin showed its output to the user directly, and that output is not part of this conversation. Nothing was asked of you: do not reply to the command, do not translate or explain your last message, and do not mention this note.'
 
 function displayOnly(text: string): CommandRunResult {
-  return { text, isTextDisplayOnly: true }
+  return { text, isTextDisplayOnly: true, context: [NOTE_FOR_THE_MODEL] }
+}
+
+function noAnswer(reason: string): CommandRunResult {
+  return displayOnly(`langwich got no answer from the model (${reason}).`)
 }
 
 export const register: Register = (on, options) => {
@@ -28,7 +39,7 @@ export const register: Register = (on, options) => {
     }
     await $.command.register({
       name: COMMAND,
-      description: 'Translate or explain the last reply written in another language, or turn language practice off and on',
+      description: 'Show the last reply in a language you name, translate or explain a reply written in another language, or turn language practice off and on',
     })
     return next(e)
   })
@@ -60,6 +71,16 @@ export const register: Register = (on, options) => {
       turnOn(state)
       return displayOnly('Language practice is on.')
     }
+    if (action === 'in') {
+      const language = rest.join(' ')
+      if (language === '') return displayOnly(USAGE)
+      const reply = state.lastReply
+      if (reply === undefined) return displayOnly(NO_REPLY_YET)
+      const result = await $.model.complete(translationIntoRequest(reply, language))
+      if (!result.isAnswered) return noAnswer(result.reason)
+      keepTranslation(state, result.text, reply)
+      return displayOnly(result.text)
+    }
     if (action !== 'en' && action !== 'explain') return displayOnly(USAGE)
 
     const stored = state.lastOtherLanguageReply
@@ -68,7 +89,7 @@ export const register: Register = (on, options) => {
     const request: ModelCompleteRequest =
       action === 'en' ? translationRequest(stored) : explanationRequest(stored, rest.join(' '))
     const result = await $.model.complete(request)
-    if (!result.isAnswered) return displayOnly(`langwich got no answer from the model (${result.reason}).`)
+    if (!result.isAnswered) return noAnswer(result.reason)
     return displayOnly(result.text)
   })
 }

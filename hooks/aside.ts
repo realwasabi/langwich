@@ -5,16 +5,23 @@ import type { OtherLanguageReply } from './switching'
 const ASIDE_MODEL = 'sonnet'
 
 function replyInContext(stored: OtherLanguageReply): string {
-  return [
-    'The user asked an assistant this while working:',
-    '<prompt>',
-    stored.prompt,
-    '</prompt>',
-    'The assistant answered in a language the user is learning:',
-    '<reply>',
-    stored.reply,
-    '</reply>',
-  ].join('\n')
+  const source =
+    stored.cameFrom === 'prompt'
+      ? [
+          'The user asked an assistant this while working:',
+          '<prompt>',
+          stored.sourceText,
+          '</prompt>',
+          'The assistant answered in a language the user is learning:',
+        ]
+      : [
+          'An assistant wrote this to the user while working:',
+          '<original>',
+          stored.sourceText,
+          '</original>',
+          'The user asked to see it in a language they are learning:',
+        ]
+  return [...source, '<reply>', stored.reply, '</reply>'].join('\n')
 }
 
 /** The model request that translates a kept reply into English. */
@@ -36,8 +43,18 @@ export function explanationRequest(stored: OtherLanguageReply, question: string)
   return {
     model: ASIDE_MODEL,
     system:
-      'You are a language teacher. Explain in English, briefly and concretely, quoting the words you explain. Cover meaning, grammar and word choice. Do not comment on the technical work itself.',
+      'You are a language teacher. Start with one line that says which language the reply is in. Then explain in English, briefly and concretely, quoting the words you explain. Cover meaning, grammar and word choice. Do not comment on the technical work itself.',
     prompt: `${replyInContext(stored)}\n\n${task}`,
     maxTokens: 1500,
+  }
+}
+
+/** The model request that puts a reply into a language the user named. */
+export function translationIntoRequest(reply: string, language: string): ModelCompleteRequest {
+  return {
+    model: ASIDE_MODEL,
+    system:
+      'You translate for a language learner. Give a faithful translation of the reply into the language asked for and nothing else. Keep commands, file names, identifiers and code exactly as they are.',
+    prompt: `An assistant wrote this reply to the user:\n<reply>\n${reply}\n</reply>\n\nTranslate the reply into ${language}.`,
   }
 }
