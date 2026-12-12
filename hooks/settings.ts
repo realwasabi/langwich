@@ -4,6 +4,7 @@ export type Settings = {
   languages: readonly string[]
   frequency: number
   wordLimit: number
+  showEnglish: boolean
 }
 
 // The settings screen saves the list as one line of text. Commas separate
@@ -28,5 +29,6 @@ export function readSettings(options: PluginOptions): Settings | undefined {
     languages,
     frequency: options.frequency as number,
     wordLimit: options.wordLimit as number,
+    showEnglish: options.showEnglish as boolean,
   }
 }

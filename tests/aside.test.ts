@@ -4,6 +4,7 @@ import { ENGLISH_REPLY, SPANISH_REPLY, command, engineBeneath, START, turnEnd, t
 
 const ANSWER = { isAnswered: true, text: 'The tests pass now.', usage: {} }
 const ALWAYS = { options: { languages: ['Spanish'], frequency: 1, wordLimit: 60 } }
+const REPLY_ROW = { plugin: 'langwich', surface: 'terminal', component: 'AssistantMessage' } as const
 const NEVER = { options: { languages: ['Spanish'], frequency: 0, wordLimit: 60 } }
 
 test('en translates the last switched reply and shows it to the user only', ALWAYS, async ($, on) => {
@@ -139,8 +140,14 @@ test('in shows the last reply in the language named, to the user only, and expla
   const recorded = engineBeneath(on, { isAnswered: true, text: 'Les tests passent maintenant.', usage: {} })
   await $.session.start(START)
   expect((await $.command.run(command('in French'))).text).toContain('No reply in this session yet')
-  await $.prompt.submit(typed('do the tests pass?'))
-  await $.turn.complete(turnEnd('t1', ENGLISH_REPLY))
+  // The plugin kept nothing from these: a reload or a resume starts it fresh,
+  // and the reply is still in the session.
+  recorded.transcript.push(
+    { role: 'user', text: 'do the tests pass?', toolUses: [] },
+    { role: 'assistant', text: ENGLISH_REPLY, toolUses: [] },
+    { role: 'assistant', text: '', toolUses: [] },
+    { role: 'user', text: '/langwich in French', toolUses: [] },
+  )
 
   const shown = await $.command.run(command('in French'))
   expect(shown.text).toBe('Les tests passent maintenant.')
@@ -152,4 +159,34 @@ test('in shows the last reply in the language named, to the user only, and expla
   expect(recorded.modelPrompts[1]).toContain('Les tests passent maintenant.')
   expect(recorded.modelPrompts[1]).toContain('An assistant wrote this to the user')
   expect((await $.command.run(command('in'))).text).toContain('/langwich in <language>')
+})
+
+test('with the setting on, the English is shown under a switched reply and no command is needed', { options: { ...ALWAYS.options, showEnglish: true } }, async ($, on) => {
+  const recorded = engineBeneath(on, ANSWER)
+  const drawn: string[] = []
+  on('ui.render', (_, e) => {
+    drawn.push((e.props as { text: string }).text)
+    return { type: 'Text', props: {}, children: [] } as never
+  })
+  await $.session.start(START)
+  await $.prompt.submit(typed('do the tests pass?'))
+
+  expect((await $.turn.complete(turnEnd('t1', SPANISH_REPLY))).text).toBe(SPANISH_REPLY)
+  expect(recorded.modelPrompts[0]).toContain('Las pruebas pasan ahora')
+  const row = await $.ui.mount({ ...REPLY_ROW, props: { text: SPANISH_REPLY, isFirstOfReply: true } })
+  expect(drawn).toEqual([`${SPANISH_REPLY}\n\n---\n\nThe tests pass now.`])
+  await row.unmount()
+
+  await $.prompt.submit(typed('and the linter?'))
+  expect((await $.turn.complete(turnEnd('t2', ENGLISH_REPLY))).text).toBe(ENGLISH_REPLY)
+  expect(recorded.modelPrompts.length).toBe(1)
+})
+
+test('with the setting off, a switched reply is shown alone and no model call is made', ALWAYS, async ($, on) => {
+  const recorded = engineBeneath(on, ANSWER)
+  await $.session.start(START)
+  await $.prompt.submit(typed('do the tests pass?'))
+
+  expect((await $.turn.complete(turnEnd('t1', SPANISH_REPLY))).text).toBe(SPANISH_REPLY)
+  expect(recorded.modelPrompts.length).toBe(0)
 })

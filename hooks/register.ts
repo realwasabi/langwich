@@ -15,6 +15,7 @@ const COMMAND = 'langwich'
 const USAGE = 'Usage: /langwich in <language> | /langwich en | /langwich explain [phrase or question] | /langwich off | /langwich on'
 const NOTHING_YET = 'No reply in another language in this session yet.'
 const NO_REPLY_YET = 'No reply in this session yet.'
+const NEWEST_MESSAGES_TO_SEARCH = 50
 
 // The model still sees that the command was typed, without its output. Left
 // alone, it takes that for a request that failed and answers it.
@@ -47,6 +48,7 @@ export const register: Register = (on, options) => {
   if (settings === undefined) return
 
   const state = createSwitchingState()
+  const englishUnderReply = new Map<string, string>()
 
   on('prompt.submit', async ($, e, next) => {
     if (e.origin.kind !== 'composer' || e.command?.name === COMMAND) return next(e)
@@ -55,9 +57,28 @@ export const register: Register = (on, options) => {
     return next({ ...e, context: [...(e.context ?? []), instruction] })
   })
 
-  on('turn.complete', ($, e, next) => {
-    if (e.agentId === undefined) onMainTurnComplete(state, e)
-    return next(e)
+  on('turn.complete', async ($, e, next) => {
+    if (e.agentId !== undefined) return next(e)
+    const kept = onMainTurnComplete(state, e)
+    const answer = await next(e)
+    if (kept === undefined || !settings.showEnglish) return answer
+
+    const translation = await $.model.complete(translationRequest(kept))
+    if (!translation.isAnswered) {
+      $.ui.log(`langwich got no English for this reply from the model (${translation.reason}).`)
+      return answer
+    }
+    englishUnderReply.set(kept.reply.trim(), translation.text)
+    $.ui.invalidate('ui.render')
+    return answer
+  })
+
+  // A rewrite here changes what is drawn and leaves the stored message alone,
+  // so the English stays out of the conversation.
+  on('ui.render', { component: 'AssistantMessage' }, ($, e, next) => {
+    const english = englishUnderReply.get(e.props.text.trim())
+    if (english === undefined) return next(e)
+    return next({ ...e, props: { ...e.props, text: `${e.props.text}\n\n---\n\n${english}` } })
   })
 
   on('command.run', { command: COMMAND }, async ($, e) => {
@@ -74,7 +95,10 @@ export const register: Register = (on, options) => {
     if (action === 'in') {
       const language = rest.join(' ')
       if (language === '') return displayOnly(USAGE)
-      const reply = state.lastReply
+      // Read from the transcript, which a plugin reload or a resumed session keeps.
+      const newest = await $.session.messages({ last: NEWEST_MESSAGES_TO_SEARCH })
+      if ('deny' in newest) return displayOnly(`langwich could not read the session (${newest.deny}).`)
+      const reply = newest.findLast(message => message.role === 'assistant' && message.text.trim() !== '')?.text
       if (reply === undefined) return displayOnly(NO_REPLY_YET)
       const result = await $.model.complete(translationIntoRequest(reply, language))
       if (!result.isAnswered) return noAnswer(result.reason)

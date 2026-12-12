@@ -6,7 +6,7 @@ langwich is a Claude Code mod: TypeScript that runs inside Claude Code and hooks
 
 | File | What it does |
 |---|---|
-| `.claude-plugin/plugin.json` | The manifest and the three settings (`languages`, `frequency`, `wordLimit`). |
+| `.claude-plugin/plugin.json` | The manifest and the four settings (`languages`, `frequency`, `wordLimit`, `showEnglish`). |
 | `hooks/register.ts` | Wires the hooks and the `/langwich` command. |
 | `hooks/settings.ts` | Turns the saved options into settings. |
 | `hooks/switching.ts` | Decides when to ask for a switched reply and tracks what came back. |
@@ -16,12 +16,13 @@ langwich is a Claude Code mod: TypeScript that runs inside Claude Code and hooks
 
 ## Events
 
-The plugin hooks four events.
+The plugin hooks five events.
 
 - `session.start` registers the `/langwich` command. If no language is set, it logs one line and the plugin does nothing else.
 - `prompt.submit` runs on every prompt. The plugin acts only when you typed the prompt in the terminal and it isn't a `/langwich` command.
 - `turn.complete` runs when a turn ends. The plugin acts only on turns of the main conversation, never a subagent's.
 - `command.run` answers `/langwich`.
+- `ui.render` on `AssistantMessage` draws the English under a reply when the `showEnglish` setting is on.
 
 ## Asking for a switch
 
@@ -57,6 +58,10 @@ Claude Code can answer a prompt typed over a running turn inside that turn, or g
 
 Turns that Claude Code starts by itself, such as a subagent reporting back, don't roll the dice and don't get the hidden context. They leave a pending request alone.
 
+## English under a reply
+
+With the `showEnglish` setting on, the `turn.complete` hook translates a reply it has just kept as one in another language. It makes the same `$.model.complete` call as `/langwich en`, keeps the translation in memory under the reply's text, and asks Claude Code to draw again. A `ui.render` hook on `AssistantMessage` then adds a rule and the translation to the text of that reply's row. A rewrite there changes what is drawn and leaves the stored message alone, so Claude doesn't read the English. If the model call fails, the plugin logs one line and the reply is shown alone. After a plugin reload, older replies are drawn without their English.
+
 ## The commands
 
 `command.run` answers every `/langwich` command with `isTextDisplayOnly: true`. Claude Code then draws the text in the transcript and leaves it out of every request to the model. This is what keeps a translation or an explanation out of the conversation.
@@ -67,7 +72,7 @@ Claude still sees that a command was typed. Without help it reads that as a requ
 
 - `en` sends the kept reply and the prompt it answered, and asks for a faithful English translation.
 - `explain` sends the same, and asks for the language, then meaning, grammar and word choice. A phrase or question after `explain` narrows it.
-- `in <language>` sends Claude's last reply, in whatever language it was, and asks for a translation. The translation becomes the kept reply, so `explain` and `en` work on it next.
+- `in <language>` reads Claude's last reply from the session with `$.session.messages`, in whatever language it was, and asks for a translation. So it works straight after a plugin reload or a resume. The translation becomes the kept reply, so `explain` and `en` work on it next.
 
 `off` sets a flag and drops a pending request. `on` clears the flag.
 
@@ -80,7 +85,6 @@ One object per session, in memory:
 | `isOff` | Set by `/langwich off`. |
 | `pendingLanguage` | The language of a request that hasn't been met yet. |
 | `typedTurn` | The last typed prompt, the turn that was running when it was typed, and whether it asked for a switch. |
-| `lastReply` | Claude's last reply in the main conversation, for `in`. |
 | `lastOtherLanguageReply` | The last reply in another language, with the prompt or the original it came from, for `en` and `explain`. |
 
 A plugin reload or a new session starts this over. `/clear` doesn't.

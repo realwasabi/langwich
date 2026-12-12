@@ -34,9 +34,12 @@ Claude Code asks for these when you install the plugin. Change the two numbers l
 
 | Setting | Meaning | Default |
 |---|---|---|
-| Languages | The languages you are learning, separated by commas, or by spaces when no name has a space in it. Each switched reply uses one of them. | none, required |
-| Frequency | The share of your prompts that ask for a switched reply, from 0 to 1. | 0.2 |
-| Word limit | A reply is switched only when it would be at most this many words. | 60 |
+| Langwich languages | The languages you are learning, separated by commas, or by spaces when no name has a space in it. Each switched reply uses one of them. | none, required |
+| Langwich frequency | The share of your prompts that ask for a switched reply, from 0 to 1. | 0.2 |
+| Langwich word limit | A reply is switched only when it would be at most this many words. | 60 |
+| Langwich English underneath | Show the English translation under each reply in another language, below a rule. | off |
+
+With "Langwich English underneath" on, the plugin translates each such reply with one extra model call when the turn ends. Claude wrote the reply straight in the other language, so the English is a translation of it. Claude never reads that English.
 
 To see a switch straight away, set the frequency to 1 and ask a short question. If the list of languages is empty, the plugin does nothing and says so once at the start of the session.
 
@@ -79,6 +82,14 @@ A command works only at the start of a message. Claude never reads the output of
 - A short English line on a switched turn, such as "Tests fail.", can count as the switched reply.
 - `/clear` doesn't reset the plugin. `off`, the last kept reply and a waiting request all survive it.
 - Prompts sent through Remote Control never roll the dice.
+
+## Future direction
+
+The same practice could work in chat apps: now and then a message you receive is shown in a language you are learning, with the original under a rule.
+
+- Telegram: a bot only sees chats it was added to, and nothing can change how the official apps draw another person's message. So this needs a client we control, built on Telegram's client library (TDLib) or its client API, that draws the translation and the original together. Not yet checked: what Telegram's terms allow for such a client.
+- A message aggregator: if we use or build one, it already draws every message itself, so the switch fits there for all chat services at once. This is the likelier home.
+- What carries over from this plugin: the dice, the word limit, the cases that stay in the original language, and `en`, `explain` and `in` as asides.
 
 ## With a plain-English rewriter
 

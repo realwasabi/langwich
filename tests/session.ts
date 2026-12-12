@@ -16,6 +16,8 @@ export type Recorded = {
   /** The prompts sent to the model by translate and explain, in order. */
   modelPrompts: string[]
   logLines: string[]
+  /** The session's messages, newest last, as the `in` command reads them. */
+  transcript: { role: 'user' | 'assistant'; text: string; toolUses: [] }[]
   /**
    * The dice. The plugin reads them from the clock: a prompt typed in the
    * first tenth of a second is a hit at any frequency above 0.1, and one typed
@@ -34,6 +36,7 @@ export function engineBeneath(on: On, modelAnswer: { isAnswered: boolean } & Rec
     contexts: [],
     modelPrompts: [],
     logLines: [],
+    transcript: [],
     hitAtSecond: second => clock.set(second * 1000 + 50),
     missAtSecond: second => clock.set(second * 1000 + 950),
   }
@@ -47,6 +50,7 @@ export function engineBeneath(on: On, modelAnswer: { isAnswered: boolean } & Rec
     recorded.contexts.push(e.context)
     return { text: e.text, context: e.context }
   })
+  on('session.messages', () => ({ value: recorded.transcript }) as never)
   on('turn.complete', (_, e) => ({ text: e.answer }))
   on('model.complete', (_, e) => {
     recorded.modelPrompts.push(JSON.stringify(e))

@@ -11,13 +11,13 @@
     "languages": {
       "type": "string",
       "multiple": true,
-      "title": "Languages",
+      "title": "Langwich languages",
       "description": "The languages you are learning, for example Spanish, French. Separate them with commas, or with spaces when no name has a space in it. Each switched reply uses one of them, chosen at random.",
       "required": true
     },
     "frequency": {
       "type": "number",
-      "title": "Frequency",
+      "title": "Langwich frequency",
       "description": "The share of your prompts that ask for a reply in another language, from 0 (never) to 1 (every prompt).",
       "default": 0.2,
       "min": 0,
@@ -25,10 +25,16 @@
     },
     "wordLimit": {
       "type": "number",
-      "title": "Word limit",
+      "title": "Langwich word limit",
       "description": "Only a reply of at most this many words is written in another language. A longer reply stays in English.",
       "default": 60,
       "min": 1
+    },
+    "showEnglish": {
+      "type": "boolean",
+      "title": "Langwich English underneath",
+      "description": "Show the English translation under each reply written in another language, below a rule. Claude never reads it.",
+      "default": false
     }
   }
 }

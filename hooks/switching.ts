@@ -21,7 +21,6 @@ export type SwitchingState = {
   isOff: boolean
   pendingLanguage: string | undefined
   typedTurn: TypedTurn | undefined
-  lastReply: string | undefined
   lastOtherLanguageReply: OtherLanguageReply | undefined
 }
 
@@ -35,7 +34,6 @@ export function createSwitchingState(): SwitchingState {
     isOff: false,
     pendingLanguage: undefined,
     typedTurn: undefined,
-    lastReply: undefined,
     lastOtherLanguageReply: undefined,
   }
 }
@@ -80,19 +78,18 @@ export function onTypedPrompt(
 }
 
 /**
- * Handles the end of a main-conversation turn. Keeps the reply. Ends the
+ * Handles the end of a main-conversation turn. Ends the
  * pending request when the reply to a switched prompt is in another language,
  * and keeps a reply written in another language for translation and
- * explanation. A reply with no prose leaves both unchanged.
+ * explanation. A reply with no prose leaves both unchanged. Returns the reply
+ * when this turn's reply was kept as one in another language.
  */
 export function onMainTurnComplete(
   state: SwitchingState,
   turn: { turnId: string; answer: string; reason: string },
-): void {
-  if (turn.reason === 'answer' && turn.answer.trim() !== '') state.lastReply = turn.answer
-
+): OtherLanguageReply | undefined {
   const typedTurn = state.typedTurn
-  if (typedTurn === undefined) return
+  if (typedTurn === undefined) return undefined
 
   // Claude Code answers a prompt typed over a running turn either in that
   // turn or in a turn of its own, and doesn't say which. So the running
@@ -100,20 +97,22 @@ export function onMainTurnComplete(
   // stays for a turn of the prompt's own.
   const wasRunningAtSubmit = turn.turnId === typedTurn.runningTurnAtSubmit
   if (!wasRunningAtSubmit) state.typedTurn = undefined
-  if (turn.reason !== 'answer') return
+  if (turn.reason !== 'answer') return undefined
 
   const words = proseWords(turn.answer)
-  if (words.length === 0 || isClearlyEnglish(words)) return
+  if (words.length === 0 || isClearlyEnglish(words)) return undefined
 
   const isTooShortToTell = words.length < MINIMUM_WORDS_TO_TELL_THE_LANGUAGE
   const isInAnotherLanguage = isTooShortToTell
     ? typedTurn.wasSwitchRequested && !wasRunningAtSubmit
     : showsAnotherLanguage(words)
-  if (!isInAnotherLanguage) return
+  if (!isInAnotherLanguage) return undefined
 
   if (typedTurn.wasSwitchRequested) state.pendingLanguage = undefined
-  state.lastOtherLanguageReply = { reply: turn.answer, cameFrom: 'prompt', sourceText: typedTurn.prompt }
+  const kept: OtherLanguageReply = { reply: turn.answer, cameFrom: 'prompt', sourceText: typedTurn.prompt }
+  state.lastOtherLanguageReply = kept
   if (wasRunningAtSubmit) state.typedTurn = { ...typedTurn, wasSwitchRequested: false }
+  return kept
 }
 
 export function turnOff(state: SwitchingState): void {
