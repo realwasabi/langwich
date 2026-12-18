@@ -2,12 +2,24 @@
 
 Language practice while you work in Claude Code. On some of the prompts you type, Claude writes its reply in a language you are learning. Only short replies are switched, so a long answer always arrives in English. Commands, file names, identifiers, quoted errors and code blocks stay as they are.
 
-A switched reply looks like this, with French in the settings:
+Here is part of a session with French in the settings. The second reply is switched, and the rest stay in English:
 
 ```
+> the settings tests fail since I changed the plugin manifest. can you look?
+
+The manifest now stores `languages` as one line of text, but `readSettings` still expects a list. I'll split the line on commas, or on spaces when no name has a space in it, and rerun the tests.
+
 > do the tests pass now?
 
 Oui, les 35 tests passent. J'ai corrigé `readSettings` dans `hooks/settings.ts` : la liste des langues arrive sous forme d'une seule ligne de texte.
+
+> /langwich en
+
+Yes, all 35 tests pass. I fixed `readSettings` in `hooks/settings.ts`: the list of languages arrives as a single line of text.
+
+> great, commit it
+
+Committed as `fix: read the language list from one line of text`.
 ```
 
 When you can't follow a reply, `/langwich en` shows it in English and `/langwich explain` explains the grammar and the word choice. Both answers are shown to you only. They stay out of the conversation, so the work carries on as if you hadn't asked.
