@@ -38,7 +38,7 @@ From a shell:
 claude plugin install langwich --marketplace realwasabi/langwich
 ```
 
-Answer `y` to add the marketplace, choose a scope, then fill in the settings. The repository is private for now, so the install works only for people who can read it on GitHub and whose machine already has a git credential for github.com.
+Claude Code then asks for the settings.
 
 ## Settings
 
