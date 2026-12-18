@@ -1,6 +1,6 @@
 # langwich
 
-Language practice while you work in Claude Code. On some of the prompts you type, Claude writes its reply in a language you are learning. Only short replies are switched, so a long answer always arrives in English. Commands, file names, identifiers, quoted errors and code blocks stay as they are.
+Language practice while you work in Claude Code. Now and then, Claude writes a short reply in a language you are learning. Code, commands and file names stay as they are.
 
 ```
 > the settings tests fail since I changed the plugin manifest. can you look?
@@ -20,64 +20,37 @@ Yes, all 35 tests pass. I fixed `readSettings` in `hooks/settings.ts`: the list 
 Committed as `fix: read the language list from one line of text`.
 ```
 
-`/langwich en` shows the last switched reply in English. `/langwich explain` explains its grammar and word choice. Claude doesn't see either answer.
-
 ## Install
 
-langwich is a mod, so it needs a Claude Code version that loads mods. At the prompt of a terminal session:
+langwich needs a Claude Code version that loads mods.
 
 ```
 /plugin install langwich --marketplace realwasabi/langwich
-```
-
-From a shell:
-
-```bash
-claude plugin install langwich --marketplace realwasabi/langwich
 ```
 
 Claude Code then asks for the settings.
 
 ## Settings
 
-Claude Code asks for these when you install the plugin. Change the two numbers later with `/config`. Change the languages with `claude plugin configure langwich`, then restart Claude Code.
-
 | Setting | Meaning | Default |
 |---|---|---|
-| Langwich languages | The languages you are learning, separated by commas, or by spaces when no name has a space in it. Each switched reply uses one of them. | none, required |
-| Langwich frequency | The share of your prompts that ask for a switched reply, from 0 to 1. | 0.2 |
-| Langwich word limit | A reply is switched only when it would be at most this many words. | 60 |
-| Langwich English underneath | Show the English translation under each reply in another language, below a rule. | off |
+| Languages | The languages you are learning. | required |
+| Frequency | The share of your prompts that get a switched reply, from 0 to 1. | 0.2 |
+| Word limit | Only replies up to this many words are switched. | 60 |
+| English underneath | Show the English under each switched reply. | off |
 
-With "Langwich English underneath" on, the plugin translates each such reply with one extra model call when the turn ends. Claude wrote the reply straight in the other language, so the English is a translation of it. Claude never reads that English.
-
-To see a switch straight away, set the frequency to 1 and ask a short question. If the list of languages is empty, the plugin does nothing and says so once at the start of the session.
+Change the frequency and word limit with `/config`. Change the languages with `claude plugin configure langwich`, then restart Claude Code.
 
 ## Commands
 
-```
-/langwich in French
-/langwich en
-/langwich explain
-/langwich explain why "lea" and not "lee"?
-/langwich off
-/langwich on
-```
+| Command | What it does |
+|---|---|
+| `/langwich en` | Shows the last switched reply in English. |
+| `/langwich explain` | Explains its grammar and word choice. Add a question to ask about one part. |
+| `/langwich in French` | Shows Claude's last reply in the language you name. |
+| `/langwich off`, `/langwich on` | Stops and restarts switching for this session. |
 
-- `in` shows Claude's last reply in the language you name, whatever language the reply was in and however long it is. The language doesn't have to be in your settings. `explain` then explains that translation, and `en` translates it back.
-- `en` shows the English translation of the last reply that was in another language.
-- `explain` says which language that reply is in, then explains it: meaning, grammar and word choice. Add a phrase or a question to ask about one part.
-- `off` and `on` stop and restart switching for the current session.
-
-A command works only at the start of a message. Claude never reads the output of these commands. It sees that you typed one, plus a note saying nothing was asked of it. So it doesn't comment.
-
-## How a switch works
-
-- On each prompt you type, the plugin decides at random whether to ask for a switch. The frequency setting sets the odds.
-- On a hit, Claude writes the final message of that turn in the language, if it is short enough. Files, commit messages and everything else stay in English.
-- A message that asks you to decide something, reports an error or warns about a risk stays in English. The switch then waits for your next prompt.
-
-[How langwich works](docs/how-it-works.md) describes the code behind each of these points.
+Only you see what these commands show. [How langwich works](docs/how-it-works.md) has the details.
 
 ## Development
 
@@ -86,8 +59,6 @@ claude plugin validate . --strict
 claude plugin test .
 claude --plugin-dir .
 ```
-
-The tests run the plugin's hooks through Claude Code's test kit, with a mock clock in place of the dice.
 
 ## Licence
 
