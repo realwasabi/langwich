@@ -63,37 +63,11 @@ A command works only at the start of a message. Claude never reads the output of
 
 ## How a switch works
 
-- The plugin rolls the dice on each prompt you type. Prompts from subagents, other sessions and scheduled tasks never roll.
-- On a hit, Claude is asked to write its final message of that turn in the language if the message is short enough. Notes between tool calls, files, commit messages and tool input stay in English.
-- A final message that asks you to decide or approve something, reports a failure or an error, or warns about a risk stays in English.
-- If the reply stays in English, because it is long or for one of those reasons, the request waits for your next prompt with a short reply. It keeps the same language while it waits.
-- A reply Claude writes in another language for any other reason, for example because you wrote in that language, also works with `en` and `explain` when it has at least five words.
-- A reply counts as another language when it has letters English doesn't use, or frequent words of Spanish, German, French, Italian, Portuguese or Dutch. After a switch request, a reply of fewer than five words always counts.
-- Nothing is saved between sessions. After a restart or a resume, the plugin starts fresh and is on.
+- The plugin rolls the dice on each prompt you type.
+- On a hit, Claude writes the final message of that turn in the language, if it is short enough. Files, commit messages and everything else stay in English.
+- A message that asks you to decide something, reports an error or warns about a risk stays in English. The switch then waits for your next prompt.
 
 [How langwich works](docs/how-it-works.md) describes the code behind each of these points.
-
-## Limits
-
-- The word limit, the English-only cases and "don't mention this" are instructions to Claude. Nothing in code enforces them. A switched reply can run somewhat over the limit.
-- `en`, `explain` and `in` each make one extra model call, on Sonnet, through your Claude Code account. The call gets the reply and the prompt it answered.
-- A language written without spaces between words, such as Japanese or Chinese, isn't counted well by the word limit.
-- Another language written with plain English letters and none of the listed frequent words, such as Indonesian, can go unrecognised. `en` and `explain` then don't pick the reply up.
-- A short English line on a switched turn, such as "Tests fail.", can count as the switched reply.
-- `/clear` doesn't reset the plugin. `off`, the last kept reply and a waiting request all survive it.
-- Prompts sent through Remote Control never roll the dice.
-
-## Future direction
-
-The same practice could work in chat apps: now and then a message you receive is shown in a language you are learning, with the original under a rule.
-
-- Telegram: a bot only sees chats it was added to, and nothing can change how the official apps draw another person's message. So this needs a client we control, built on Telegram's client library (TDLib) or its client API, that draws the translation and the original together. Not yet checked: what Telegram's terms allow for such a client.
-- A message aggregator: if we use or build one, it already draws every message itself, so the switch fits there for all chat services at once. This is the likelier home.
-- What carries over from this plugin: the dice, the word limit, the cases that stay in the original language, and `en`, `explain` and `in` as asides.
-
-## With a plain-English rewriter
-
-A plugin that rewrites Claude's replies into plain English undoes a switched reply. `claudish-local` does this for any reply with 200 or more non-space prose characters. When it is on, set the word limit to 30 or lower, or raise `CLAUDISH_MIN_CHARS`.
 
 ## Development
 
