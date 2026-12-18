@@ -2,8 +2,6 @@
 
 Language practice while you work in Claude Code. On some of the prompts you type, Claude writes its reply in a language you are learning. Only short replies are switched, so a long answer always arrives in English. Commands, file names, identifiers, quoted errors and code blocks stay as they are.
 
-Here is part of a session with French in the settings. The second reply is switched, and the rest stay in English:
-
 ```
 > the settings tests fail since I changed the plugin manifest. can you look?
 
