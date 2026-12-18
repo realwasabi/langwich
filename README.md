@@ -22,7 +22,7 @@ Yes, all 35 tests pass. I fixed `readSettings` in `hooks/settings.ts`: the list 
 Committed as `fix: read the language list from one line of text`.
 ```
 
-When you can't follow a reply, `/langwich en` shows it in English and `/langwich explain` explains the grammar and the word choice. Both answers are shown to you only. They stay out of the conversation, so the work carries on as if you hadn't asked.
+`/langwich en` shows the last switched reply in English. `/langwich explain` explains its grammar and word choice. Claude doesn't see either answer.
 
 ## Install
 
