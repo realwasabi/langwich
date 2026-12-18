@@ -59,11 +59,11 @@ To see a switch straight away, set the frequency to 1 and ask a short question. 
 - `explain` says which language that reply is in, then explains it: meaning, grammar and word choice. Add a phrase or a question to ask about one part.
 - `off` and `on` stop and restart switching for the current session.
 
-A command works only at the start of a message. Claude never reads the output of these commands. It sees that you typed one, with a note that nothing was asked of it, so the session carries on without a comment.
+A command works only at the start of a message. Claude never reads the output of these commands. It sees that you typed one, plus a note saying nothing was asked of it. So it doesn't comment.
 
 ## How a switch works
 
-- The plugin rolls the dice on each prompt you type.
+- On each prompt you type, the plugin decides at random whether to ask for a switch. The frequency setting sets the odds.
 - On a hit, Claude writes the final message of that turn in the language, if it is short enough. Files, commit messages and everything else stay in English.
 - A message that asks you to decide something, reports an error or warns about a risk stays in English. The switch then waits for your next prompt.
 

@@ -26,7 +26,7 @@ The plugin hooks five events.
 
 ## Asking for a switch
 
-When you type a prompt, the plugin reads the clock. The milliseconds part is the dice: below `frequency × 1000` is a hit. The seconds pick the language from your list. The clock stands in for `Math.random`, which a mod's tests can't set.
+When you type a prompt, the plugin reads the clock. The milliseconds part decides. A value below `frequency × 1000` is a hit. The seconds pick the language from your list. The clock stands in for `Math.random`, which a mod's tests can't set.
 
 On a hit the plugin stores the language as the pending request. While a request is pending, every typed prompt gets one extra block of hidden context. Claude reads it and you don't see it. It says:
 
@@ -37,7 +37,7 @@ On a hit the plugin stores the language as the pending request. While a request 
 - keep everything else in English: notes between tool calls, files, commit messages, tool input
 - don't mention the instruction
 
-The plugin never edits Claude's reply. Whether a reply is short enough is Claude's call, which is why the limit is approximate.
+The plugin never edits Claude's reply. Claude decides whether a reply is short enough. So the limit is approximate.
 
 ## Deciding whether the switch happened
 
@@ -56,7 +56,7 @@ Claude Code can answer a prompt typed over a running turn inside that turn, or g
 
 ### Turns you didn't type
 
-Turns that Claude Code starts by itself, such as a subagent reporting back, don't roll the dice and don't get the hidden context. They leave a pending request alone.
+Turns that Claude Code starts by itself, such as a subagent reporting back, never get a random draw and don't get the hidden context. They leave a pending request alone.
 
 ## English under a reply
 
@@ -91,4 +91,4 @@ A plugin reload or a new session starts this over. `/clear` doesn't.
 
 ## Tests
 
-`claude plugin test .` loads the plugin the way Claude Code does and drives it with events. `tests/session.ts` stands in for the engine beneath the plugin: it records the hidden context that reaches each prompt and the requests sent to the model, and it sets the clock so a test can choose a hit or a miss and the language. Each test pins one decision, such as "a subagent's turn doesn't end a request" or "the command's output is display-only".
+`claude plugin test .` loads the plugin the way Claude Code does and drives it with events. `tests/session.ts` stands in for the engine beneath the plugin: it records the hidden context that reaches each prompt and the requests sent to the model, and it sets the clock so a test can choose a hit or a miss and the language. Each test checks one decision, such as "a subagent's turn doesn't end a request" or "the command's output is display-only".
